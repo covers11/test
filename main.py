@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import sys
 import argparse
 import math
 import os
@@ -824,6 +826,30 @@ def run_export(width: int, height: int, mode: str) -> None:
     print(f"\nKaydedildi: {exporter.path}")
 
 
+async def run_browser() -> None:
+    """Browser entry point for Pygbag. Keep each frame cooperative."""
+    width, height = 540, 960
+    screen = pygame.display.set_mode((width, height))
+    pygame.display.set_caption("Tulip Bouquet")
+    painter = Painter(width, height)
+    clock = pygame.time.Clock()
+    seconds = 0.0
+    running = True
+
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                running = False
+
+        dt = min(clock.tick(60) / 1000.0, 0.1)
+        seconds += dt
+        screen.blit(painter.draw(seconds), (0, 0))
+        pygame.display.flip()
+        await asyncio.sleep(0)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Gün batımında pembe lale buketi")
     parser.add_argument("--scale", type=float, default=VIDEO_SCALE, help="tuval ölçeği (2 = 4K)")
@@ -845,4 +871,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if sys.platform == "emscripten":
+        pygame.init()
+        asyncio.run(run_browser())
+    else:
+        main()
